@@ -13,7 +13,7 @@ def compute_hashes(path):
 
 def ffprobe_metadata(path):
     try:
-        result = subprocess.run(['ffprobe', '-v', 'error', '-show_format', '-show_streams',
+        result = subprocess.run(['ffprobe', '-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_format', '-show_streams',
                                  '-print_format', 'json', str(path)],
                                 capture_output=True, check=True, text=True, timeout=20)
         return json.loads(result.stdout)
@@ -26,7 +26,18 @@ def ffprobe_metadata(path):
 
 def extract_thumbnail(video_path, output_path):
     try:
-        subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video_path), '-frames:v', '1',
+        subprocess.run(['ffmpeg', '-v', 'error', '-protocol_whitelist', 'file,pipe', '-i', str(video_path), '-frames:v', '1',
                         '-y', str(output_path)], capture_output=True, check=True, timeout=20)
         return Path(output_path).read_bytes()
     except (OSError, subprocess.SubprocessError): return None
+
+def compare_reports(first, second):
+    """Report byte identity and metadata differences; never infer authorship."""
+    hashes_equal = first.get("hashes", {}).get("SHA256") == second.get("hashes", {}).get("SHA256")
+    hashes_present = bool(first.get("hashes", {}).get("SHA256") and second.get("hashes", {}).get("SHA256"))
+    first_meta, second_meta = first.get("metadata", {}), second.get("metadata", {})
+    fields = sorted(set(first_meta) | set(second_meta))
+    differences = {key: {"first": first_meta.get(key), "second": second_meta.get(key)}
+                   for key in fields if first_meta.get(key) != second_meta.get(key)}
+    return {"sha256_match": hashes_equal if hashes_present else None,
+            "metadata_differences": differences}
