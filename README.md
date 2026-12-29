@@ -29,3 +29,5 @@ Tests check chunked hashing against known bytes and readable missing-tool/timeou
 Fixed the module-level indentation that prevented startup. Split reusable helpers from the UI, bounded subprocess time, hashed in chunks, and replaced unmanaged temporary files with a temporary-directory context. The ffmpeg Python wrapper and Pillow are no longer needed because subprocess invokes FFmpeg directly and the UI receives image bytes.
 
 See [change notes](docs/CHANGES.md).
+
+Compare two exported JSON reports using the new comparison panel. It compares the reported SHA-256 values and metadata fields, not original files or the reports' trustworthiness. Network protocols are disabled for ffmpeg/ffprobe; processing untrusted files still requires an isolated worker and resource limits.

@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import streamlit as st
-from media_analysis import compute_hashes, ffprobe_metadata, extract_thumbnail
+from media_analysis import compute_hashes, ffprobe_metadata, extract_thumbnail, compare_reports
 
 st.set_page_config(page_title='Multimedia Metadata Inspector', layout='wide')
 st.title('Multimedia Metadata Inspector')
@@ -43,3 +43,19 @@ if uploaded is not None:
             except RuntimeError as error: st.error(str(error))
 else:
     st.info('Start with a short sample WAV or MP4 file. FFmpeg and ffprobe must be installed.')
+
+st.divider()
+st.subheader('Compare two exported reports')
+st.caption('A SHA-256 match means the reported hashes match. It does not independently verify the files or authenticate the reports.')
+report_a = st.file_uploader('First JSON report', type=['json'], key='report_a')
+report_b = st.file_uploader('Second JSON report', type=['json'], key='report_b')
+if report_a and report_b:
+    try:
+        if max(report_a.size, report_b.size) > 1024 * 1024:
+            raise ValueError('Choose JSON reports up to 1 MB.')
+        a, b = json.loads(report_a.getvalue()), json.loads(report_b.getvalue())
+        if not isinstance(a, dict) or not isinstance(b, dict):
+            raise ValueError('Reports must be JSON objects.')
+        st.json(compare_reports(a, b))
+    except (ValueError, AttributeError, TypeError):
+        st.error('Invalid report format. Choose two exported JSON reports.')
